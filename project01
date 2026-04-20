@@ -1,0 +1,204 @@
+import matplotlib.pyplot as plt
+from datetime import datetime
+
+
+data = {"income": [], "expenses": [], "budget_limit": 0}
+
+
+
+def add_income():
+    print("\n── Add Income ──")
+    source = input("Income source (e.g. Salary, Freelance): ").strip()
+    while True:
+        try:
+            amount = float(input("Amount (₹): "))
+            if amount <= 0:
+                print("Amount must be positive.")
+                continue
+            break
+        except ValueError:
+            print("Please enter a valid number.")
+    date = datetime.now().strftime("%Y-%m-%d %H:%M")
+    data["income"].append({"source": source, "amount": amount, "date": date})
+    print(f"✅ Income of ₹{amount:.2f} from '{source}' added!")
+
+def add_expense():
+    print("\n── Add Expense ──")
+    categories = ["Food", "Transport", "Shopping", "Bills", "Entertainment", "Health", "Other"]
+    print("Categories:")
+    for i, c in enumerate(categories, 1):
+        print(f"  {i}. {c}")
+    while True:
+        try:
+            choice = int(input("Choose category (1-7): "))
+            if 1 <= choice <= 7:
+                category = categories[choice - 1]
+                break
+            else:
+                print("Enter a number between 1 and 7.")
+        except ValueError:
+            print("Please enter a valid number.")
+    description = input("Description: ").strip()
+    while True:
+        try:
+            amount = float(input("Amount (₹): "))
+            if amount <= 0:
+                print("Amount must be positive.")
+                continue
+            break
+        except ValueError:
+            print("Please enter a valid number.")
+    date = datetime.now().strftime("%Y-%m-%d %H:%M")
+    data["expenses"].append({"category": category, "description": description, "amount": amount, "date": date})
+    print(f"✅ Expense of ₹{amount:.2f} for '{description}' added!")
+
+    # Notification check
+    total_expenses = sum(e["amount"] for e in data["expenses"])
+    limit = data["budget_limit"]
+    if limit > 0 and total_expenses > limit:
+        print(f"\n⚠️  ALERT: Total expenses ₹{total_expenses:.2f} have EXCEEDED your budget limit of ₹{limit:.2f}!")
+
+def set_budget_limit():
+    print("\n── Set Budget Limit ──")
+    while True:
+        try:
+            limit = float(input("Enter your monthly budget limit (₹): "))
+            if limit <= 0:
+                print("Limit must be positive.")
+                continue
+            break
+        except ValueError:
+            print("Please enter a valid number.")
+    data["budget_limit"] = limit
+    print(f"✅ Budget limit set to ₹{limit:.2f}")
+
+def view_summary():
+    print("\n" + "="*45)
+    print("         📊 BUDGET SUMMARY")
+    print("="*45)
+
+    total_income = sum(i["amount"] for i in data["income"])
+    total_expenses = sum(e["amount"] for e in data["expenses"])
+    balance = total_income - total_expenses
+    limit = data["budget_limit"]
+
+    print(f"  💰 Total Income    : ₹{total_income:,.2f}")
+    print(f"  💸 Total Expenses  : ₹{total_expenses:,.2f}")
+    print(f"  🏦 Balance         : ₹{balance:,.2f}")
+    if limit > 0:
+        remaining = limit - total_expenses
+        status = "✅ Within limit" if remaining >= 0 else "❌ OVER BUDGET"
+        print(f"  🎯 Budget Limit    : ₹{limit:,.2f}")
+        print(f"  📌 Remaining       : ₹{remaining:,.2f}  ({status})")
+
+    print("\n── Income Records ──")
+    if data["income"]:
+        for i in data["income"]:
+            print(f"  [{i['date']}] {i['source']}: ₹{i['amount']:,.2f}")
+    else:
+        print("  No income records yet.")
+
+    print("\n── Expense Records ──")
+    if data["expenses"]:
+        for e in data["expenses"]:
+            print(f"  [{e['date']}] [{e['category']}] {e['description']}: ₹{e['amount']:,.2f}")
+    else:
+        print("  No expense records yet.")
+    print("="*45)
+
+def visualize():
+    if not data["expenses"]:
+        print("⚠️  No expense data to visualize yet.")
+        return
+
+    category_totals = {}
+    for e in data["expenses"]:
+        category_totals[e["category"]] = category_totals.get(e["category"], 0) + e["amount"]
+
+    fig, axes = plt.subplots(1, 2, figsize=(14, 6))
+    fig.suptitle("💰 Personal Budget Tracker - Visual Report", fontsize=15, fontweight='bold')
+
+    colors = ['#FF6B6B','#4ECDC4','#45B7D1','#96CEB4','#FFEAA7','#DDA0DD','#98D8C8']
+    axes[0].pie(
+        category_totals.values(),
+        labels=category_totals.keys(),
+        autopct='%1.1f%%',
+        colors=colors[:len(category_totals)],
+        startangle=140
+    )
+    axes[0].set_title("Expenses by Category")
+
+    total_income = sum(i["amount"] for i in data["income"])
+    total_expenses = sum(e["amount"] for e in data["expenses"])
+    limit = data["budget_limit"]
+
+    labels = ["Total Income", "Total Expenses"]
+    values = [total_income, total_expenses]
+    bar_colors = ['#2ECC71', '#E74C3C']
+    if limit > 0:
+        labels.append("Budget Limit")
+        values.append(limit)
+        bar_colors.append('#3498DB')
+
+    bars = axes[1].bar(labels, values, color=bar_colors, width=0.5, edgecolor='white')
+    for bar, val in zip(bars, values):
+        axes[1].text(bar.get_x() + bar.get_width()/2, bar.get_height() + max(values)*0.01,
+                     f'₹{val:,.0f}', ha='center', va='bottom', fontweight='bold')
+    axes[1].set_title("Income vs Expenses Overview")
+    axes[1].set_ylabel("Amount (₹)")
+    axes[1].set_ylim(0, max(values) * 1.2)
+
+    plt.tight_layout()
+    plt.show()
+
+def clear_data():
+    confirm = input("⚠️  Are you sure you want to clear ALL data? (yes/no): ").strip().lower()
+    if confirm == "yes":
+        data["income"].clear()
+        data["expenses"].clear()
+        data["budget_limit"] = 0
+        print("✅ All data cleared.")
+    else:
+        print("Cancelled.")
+
+
+# MAIN MENU
+
+
+def main():
+    print("\n" + "="*45)
+    print("   💰 PERSONAL BUDGET TRACKER")
+    print("   Digital Bhem Python Internship")
+    print("="*45)
+
+    while True:
+        print("\n📋 MENU:")
+        print("  1. Add Income")
+        print("  2. Add Expense")
+        print("  3. Set Budget Limit")
+        print("  4. View Summary")
+        print("  5. Visualize Spending")
+        print("  6. Clear All Data")
+        print("  7. Exit")
+
+        choice = input("\nEnter your choice (1-7): ").strip()
+
+        if choice == "1":
+            add_income()
+        elif choice == "2":
+            add_expense()
+        elif choice == "3":
+            set_budget_limit()
+        elif choice == "4":
+            view_summary()
+        elif choice == "5":
+            visualize()
+        elif choice == "6":
+            clear_data()
+        elif choice == "7":
+            print("\n👋 Goodbye! Happy budgeting!")
+            break
+        else:
+            print("❌ Invalid choice. Please enter 1-7.")
+
+main()
